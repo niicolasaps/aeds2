@@ -56,13 +56,14 @@ public class ProdutoPerecivelTeste {
 
     @Test
     public void naoVendeProdutoForaDaDataDeValidade() {
-        LocalDate dataExpirada = dataAtual.plusDays(DIAS_PRODUTO_VENCIMENTO + 1);
         ProdutoPerecivel produtoExpirado = new ProdutoPerecivel(
                 "Produto expirado",
                 100,
                 0.1,
-                dataAtual.plusDays(DIAS_PRODUTO_VENCIMENTO));
+                dataAtual.plusDays(DIAS_PRODUTO_VENCIMENTO) 
+        );
 
         assertThrows(IllegalStateException.class, produtoExpirado::valorDeVenda);
     }
+
 }
