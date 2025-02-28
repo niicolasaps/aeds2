@@ -1,16 +1,15 @@
 import java.text.NumberFormat;
-import java.time.Clock;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 
 public abstract class Produto {
     private static final double MARGEM_PADRAO = 0.2;
     private static final double DESCONTO_PADRAO = 1.0;
 
-    private static Clock clock = Clock.systemDefaultZone();
 
-    private String descricao;
-    private double precoCusto;
-    private double margemLucro;
+    protected String descricao;
+    protected double precoCusto;
+    protected double margemLucro;
 
    
     private void init(String desc, double precoCusto, double margemLucro){
@@ -23,25 +22,23 @@ public abstract class Produto {
     }
 
     
-    public Produto(String desc, double precoCusto, double margemLucro){
+    protected Produto(String desc, double precoCusto, double margemLucro){
         init(desc, precoCusto, margemLucro);
     }
 
    
-    public Produto(String desc, double precoCusto){
+    protected Produto(String desc, double precoCusto){
         init(desc, precoCusto, MARGEM_PADRAO);
     }
 
     
-    public double valorDeVenda(){
-        return this.precoCusto * (1+this.margemLucro) * this.getDesconto();
-    }        
+    public abstract double valorDeVenda();  
 
     
     @Override
     public String toString(){
         NumberFormat moeda = NumberFormat.getCurrencyInstance();
-        return String.format("NOME: %s: %s", this.descricao, moeda.format(this.valorDeVenda()));
+        return String.format("%s: %s", descricao, moeda.format(valorDeVenda()));
     }
 
     
@@ -49,18 +46,28 @@ public abstract class Produto {
         return DESCONTO_PADRAO;
     }
 
-    
-    protected static void setClock(Clock novoClock) {
-        clock = novoClock != null ? novoClock : Clock.systemDefaultZone();
+    @Override
+    public boolean equals(Object obj){
+        Produto outro = (Produto)obj;
+        return this.descricao.toLowerCase().equals(outro.descricao.toLowerCase());
     }
 
-    
-    protected static LocalDate getDataAtual() {
-        return LocalDate.now(clock);
+    static Produto criarDoTexto(String linha){
+        Produto novoProduto = null;
+        String[] detalhes = linha.split(";");
+        String descr = detalhes[1];
+        double precoCusto = Double.parseDouble(detalhes[2].replace(",", ","));
+        double margem = Double.parseDouble(detalhes[3].replace(",", ","));
+        if(detalhes[0].equals("1")){
+            novoProduto = new ProdutoNaoPerecivel(descr, precoCusto, margem);
+        }
+        else{
+            LocalDate dataValidade = 
+            LocalDate.parse(detalhes[4], DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+            novoProduto = new ProdutoPerecivel(descr, precoCusto, margem, dataValidade);
+        }
+        return novoProduto;
     }
 
-    
-    protected static void resetClock() {
-        clock = Clock.systemDefaultZone();
-    }
+    public abstract String gerarDadosTexto();
 }

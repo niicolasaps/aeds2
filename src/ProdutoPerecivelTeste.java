@@ -1,90 +1,68 @@
 import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.Locale;
 
 public class ProdutoPerecivelTeste {
-    // Dias que faltam para o produto vencer.
-    // O número não é arbitrário. 8 dias permite testar o desconto
-    // de 7 dias e posteriormente a proibição de venda, com simulação
-    // de passagem de tempo.
-    static int diasProdutoVencimento = 8;
 
-    // Data fixa (mock)
-    static Clock dataFixaHoje;
+    static final int DIAS_PRODUTO_VENCIMENTO = 8;
+    static final double EPSILON = 0.000001;
 
-    static Produto produtoValido;
-
-    static double epsilon = 0.000001f;
-
+    static ProdutoPerecivel produtoValido;
+    static LocalDate dataAtual;
 
     @BeforeEach
-    public void prepare(){
-        
-        dataFixaHoje = Clock.fixed(
-            Instant.parse("2024-03-20T10:00:00Z"), 
-            ZoneId.systemDefault()
-        );
-        Produto.setClock(dataFixaHoje);
+    public void prepare() {
 
-        
+        dataAtual = LocalDate.of(2024, 3, 20);
+
         Locale.setDefault(new Locale("pt", "BR"));
 
-        
         produtoValido = new ProdutoPerecivel(
-            "Produto teste valido",
-            100,
-            0.1,
-            LocalDate.now(dataFixaHoje).plusDays(diasProdutoVencimento)
-        );
-    }
-
-    @AfterEach
-    public void cleanup(){
-        
-        Produto.resetClock();
+                "Produto teste valido",
+                100,
+                0.1,
+                dataAtual.plusDays(DIAS_PRODUTO_VENCIMENTO));
     }
 
     @Test
-    public void calculaPrecoCorretamente(){
-        assertEquals(110.0, produtoValido.valorDeVenda(), epsilon);
+    public void calculaPrecoCorretamente() {
+        assertEquals(110.0, produtoValido.valorDeVenda(), EPSILON);
     }
 
-
     @Test
-    public void naoCriaProdutoComDataDeValidadeAnterior(){
+    public void naoCriaProdutoComDataDeValidadeAnterior() {
         assertThrows(
-            IllegalArgumentException.class,
-            () -> new ProdutoPerecivel(
-                "teste",
-                5,
-                0.5,
-                Produto.getDataAtual().minusDays(1)
-            )
-        );
+                IllegalArgumentException.class,
+                () -> new ProdutoPerecivel(
+                        "Produto vencido",
+                        5,
+                        0.5,
+                        dataAtual.minusDays(1)));
     }
 
     @Test
     public void calculaCorretamenteDescontoProximoDataValidade() {
-        simulaPassagemDeTempo(diasProdutoVencimento - 1);
-        assertEquals(82.50, produtoValido.valorDeVenda(), epsilon);
+        LocalDate dataSimulada = dataAtual.plusDays(DIAS_PRODUTO_VENCIMENTO - 1);
+        ProdutoPerecivel produto = new ProdutoPerecivel(
+                "Produto teste desconto",
+                100,
+                0.1,
+                dataSimulada.plusDays(1));
+
+        assertEquals(82.50, produto.valorDeVenda(), EPSILON);
     }
 
-    @Test 
-    public void naoVendeProdutoForaDaDataDeValidade(){
-        simulaPassagemDeTempo(diasProdutoVencimento + 1);
-        assertThrows(IllegalStateException.class, () -> produtoValido.valorDeVenda());
-    }
+    @Test
+    public void naoVendeProdutoForaDaDataDeValidade() {
+        LocalDate dataExpirada = dataAtual.plusDays(DIAS_PRODUTO_VENCIMENTO + 1);
+        ProdutoPerecivel produtoExpirado = new ProdutoPerecivel(
+                "Produto expirado",
+                100,
+                0.1,
+                dataAtual.plusDays(DIAS_PRODUTO_VENCIMENTO));
 
-    private void simulaPassagemDeTempo(int dias){
-        
-        Produto.setClock(Clock.offset(dataFixaHoje, Duration.ofDays(dias)));
+        assertThrows(IllegalStateException.class, produtoExpirado::valorDeVenda);
     }
 }

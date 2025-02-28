@@ -1,50 +1,51 @@
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 
-public class ProdutoPerecivel extends Produto {
-    private static final double DESCONTO_PERECIVEL = 0.25;
-    private static final int PRAZO_DESCONTO_DIAS = 7;
-    private LocalDate dataValidade;
+public class ProdutoPerecivel extends Produto{
 
-    public ProdutoPerecivel(
-        String desc,
-        double precoCusto,
-        double margemLucro,
-        LocalDate dataValidade
-    ) throws IllegalArgumentException {
-        super(desc, precoCusto, margemLucro);
-        if (dataValidade == null) {
-            throw new IllegalArgumentException(
-                "Data de validade não pode ser nula"
-            );
-        }
+    private static final double DESCONTO = 0.25;
 
-        if (dataValidade.isBefore(Produto.getDataAtual())) {
-            throw new IllegalArgumentException(
-                "Data de validade não pode ser anterior à data atual"
-            );
-        }
+    private static final int PRAZO_DESCONTO = 7;
 
-        this.dataValidade = dataValidade;
+    private LocalDate dataDeValidade;
+
+    public ProdutoPerecivel(String descricao, double precoCusto, double margemLucro, LocalDate validade){
+        super(descricao, precoCusto, margemLucro);
+        if(validade.isBefore(LocalDate.now()))
+            throw new IllegalArgumentException("Validade anterior ao dia de hoje!");
+        dataDeValidade = validade;
     }
 
     @Override
     public double valorDeVenda() {
-        LocalDate hoje = Produto.getDataAtual();
-        if (hoje.isAfter(dataValidade)) {
-            throw new IllegalStateException("O produto está fora da data de validade.");
-        }
-
-        return super.valorDeVenda();
+        double desconto = 0d;
+        long diasValidade = LocalDate.now().until(dataDeValidade,ChronoUnit.DAYS);
+        if(diasValidade<=PRAZO_DESCONTO)
+            desconto = DESCONTO;
+        return (precoCusto * (1+margemLucro)) * (1-desconto);
     }
 
     @Override
-    protected double getDesconto() {
-        LocalDate hoje = Produto.getDataAtual();
-        LocalDate prazoDesconto = dataValidade.minusDays(PRAZO_DESCONTO_DIAS);
-        if (hoje.isAfter(prazoDesconto)) {
-            return (1.0 - DESCONTO_PERECIVEL);
-        }
+    public String toString(){
+        DateTimeFormatter formato = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-        return super.getDesconto();
+        String dados = super.toString();
+        dados += " - Válido até "+formato.format(dataDeValidade);
+        return dados;
     }
+
+    @Override
+    public String gerarDadosTexto() {
+
+         DateTimeFormatter formatador =
+                     DateTimeFormatter.ofPattern("dd/MM/yyyy");
+         String dataFormatada = formatador.format(dataDeValidade);
+
+         return String.format("2;%s;%.2f;%.2f",
+         descricao, precoCusto, margemLucro, dataFormatada);
+
+
+    }        
+
 }
