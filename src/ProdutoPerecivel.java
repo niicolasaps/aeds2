@@ -2,12 +2,14 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 
+
+
 public class ProdutoPerecivel extends Produto{
-
+    
     private static final double DESCONTO = 0.25;
-
+    
     private static final int PRAZO_DESCONTO = 7;
-
+    
     private LocalDate dataDeValidade;
 
     public ProdutoPerecivel(String descricao, double precoCusto, double margemLucro, LocalDate validade){
@@ -16,6 +18,7 @@ public class ProdutoPerecivel extends Produto{
             throw new IllegalArgumentException("Validade anterior ao dia de hoje!");
         dataDeValidade = validade;
     }
+
 
     @Override
     public double valorDeVenda() {
@@ -26,10 +29,11 @@ public class ProdutoPerecivel extends Produto{
         return (precoCusto * (1+margemLucro)) * (1-desconto);
     }
 
+
     @Override
     public String toString(){
         DateTimeFormatter formato = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-
+        
         String dados = super.toString();
         dados += " - Válido até "+formato.format(dataDeValidade);
         return dados;
@@ -37,15 +41,13 @@ public class ProdutoPerecivel extends Produto{
 
     @Override
     public String gerarDadosTexto() {
-
-         DateTimeFormatter formatador =
-                     DateTimeFormatter.ofPattern("dd/MM/yyyy");
-         String dataFormatada = formatador.format(dataDeValidade);
-
-         return String.format("2;%s;%.2f;%.2f",
-         descricao, precoCusto, margemLucro, dataFormatada);
-
+        DateTimeFormatter formatador =
+                    DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        String dataFormatada = formatador.format(dataDeValidade);
+        
+        return String.format("2;%s;%.2f;%.2f;%s", 
+                descricao, precoCusto, margemLucro, dataFormatada);
 
     }        
-
+    
 }

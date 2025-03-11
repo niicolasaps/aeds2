@@ -1,21 +1,27 @@
-import java.io.*;
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
 import java.nio.charset.Charset;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Scanner;
 
 public class Comercio {
-    static final int MAX_NOVOS_PRODUTOS = 10;
-    static final int MAX_PEDIDOS = 10; 
 
-    static String nomeArquivoDados = "dadosProdutos.csv";
-    static String nomeArquivoPedidos = "pedidos.csv";
+    static final int MAX_NOVOS_PRODUTOS = 10;
+
+    static String nomeArquivoDados;
 
     static Scanner teclado;
+
     static Produto[] produtosCadastrados;
-    static Pedido[] pedidosCadastrados;
-    
+
     static int quantosProdutos;
+
+    static final int MAX_PEDIDOS = 10;
+
+    static Pedido[] pedidosCadastrados;
+
     static int quantPedidos;
 
     static void pausa() {
@@ -45,7 +51,7 @@ public class Comercio {
             Scanner arquivo = new Scanner(new File(nomeArquivoDados));
             int quantidade = Integer.parseInt(arquivo.nextLine());
             produtosCadastrados = new Produto[quantidade + MAX_NOVOS_PRODUTOS];
-            quantosProdutos = 0;
+
             for (int i = 0; i < quantidade; i++) {
                 String linha = arquivo.nextLine();
                 produtosCadastrados[i] = Produto.criarDoTexto(linha);
@@ -124,86 +130,94 @@ public class Comercio {
         salvarProdutos(nomeArquivoDados);
     }
 
-    public static Pedido iniciarPedido() {
-        if (quantPedidos >= MAX_PEDIDOS) {
-            System.out.println("Não é possível iniciar mais pedidos.");
-            return null;
-        }
-    
-        Pedido novoPedido = new Pedido();
-        while (true) {
-            listarTodosOsProdutos();
-            System.out.print("Digite o número do produto para adicionar ao pedido (ou -1 para finalizar): ");
-            int escolha = Integer.parseInt(teclado.nextLine());
-    
-            if (escolha == -1) break;
-            if (escolha < 0 || escolha >= quantosProdutos) {
-                System.out.println("Escolha inválida.");
-                continue;
+    public static void salvarProdutos(String nomeArquivo) {
+        try {
+            FileWriter arquivoSaida = new FileWriter(nomeArquivo, Charset.forName("UTF-8"));
+            arquivoSaida.append(quantosProdutos + "\n");
+            for (int i = 0; i < produtosCadastrados.length; i++) {
+                if (produtosCadastrados[i] != null)
+                    arquivoSaida.append(produtosCadastrados[i].gerarDadosTexto() + "\n");
             }
-    
-            novoPedido.incluirProduto(produtosCadastrados[escolha]);
+            arquivoSaida.close();
+            System.out.println("Arquivo " + nomeArquivo + " salvo.");
+        } catch (IOException e) {
+            System.out.println("Problemas no arquivo " + nomeArquivo + ". Tente novamente");
         }
-    
-        System.out.println("Pedido iniciado com sucesso!");
+    }
+
+    public static Pedido iniciarPedido() {
+        cabecalho();
+        Pedido novoPedido = new Pedido();
+        System.out.println("Iniciando um novo pedido...");
+
+        boolean adicionandoProdutos = true;
+        while (adicionandoProdutos) {
+            System.out.println("Escolha o produto a adicionar ao pedido:");
+            listarTodosOsProdutos();
+            System.out.print("Digite o número do produto ou 0 para finalizar o pedido: ");
+            int opcaoProduto = Integer.parseInt(teclado.nextLine());
+
+            if (opcaoProduto == 0) {
+                adicionandoProdutos = false;
+            } else if (opcaoProduto > 0 && opcaoProduto <= quantosProdutos) {
+                Produto produtoSelecionado = produtosCadastrados[opcaoProduto - 1];
+                novoPedido.incluirProduto(produtoSelecionado);
+            } else {
+                System.out.println("Opção inválida. Tente novamente.");
+            }
+        }
+
         return novoPedido;
     }
-    
 
     public static void finalizarPedido(Pedido pedido) {
-        if (pedido == null) {
-            System.out.println("Nenhum pedido iniciado.");
-            return;
+        if (pedido != null && pedido.getQuantProdutos() > 0) {
+            if (quantPedidos < MAX_PEDIDOS) {
+                pedidosCadastrados[quantPedidos++] = pedido;
+                System.out.println("Pedido finalizado com sucesso!");
+            } else {
+                System.out.println("Limite de pedidos alcançado. Não é possível finalizar mais pedidos.");
+            }
+        } else {
+            System.out.println("Pedido vazio. Não é possível finalizar.");
         }
-        if (quantPedidos >= MAX_PEDIDOS) {
-            System.out.println("Capacidade máxima de pedidos atingida.");
-            return;
-        }
-
-        pedidosCadastrados[quantPedidos++] = pedido;
-        System.out.println("Pedido finalizado com sucesso!");
     }
 
     public static void salvarPedidos(String nomeArquivo) {
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(nomeArquivo, false))) {
+        try {
+            FileWriter arquivoSaida = new FileWriter(nomeArquivo, Charset.forName("UTF-8"));
             for (int i = 0; i < quantPedidos; i++) {
-                writer.write(pedidosCadastrados[i].resumo() + "\n");
+                arquivoSaida.append(pedidosCadastrados[i].resumo() + "\n");
             }
-            System.out.println("Pedidos salvos com sucesso em " + nomeArquivo);
+            arquivoSaida.close();
+            System.out.println("Pedidos salvos com sucesso no arquivo " + nomeArquivo);
         } catch (IOException e) {
-            System.out.println("Erro ao salvar pedidos: " + e.getMessage());
-        }
-    }
-
-    public static void salvarProdutos(String nomeArquivo) {
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(nomeArquivo, false))) {
-            writer.write(quantosProdutos + "\n");
-            for (int i = 0; i < quantosProdutos; i++) {
-                if (produtosCadastrados[i] != null) {
-                    writer.write(produtosCadastrados[i].gerarDadosTexto() + "\n");
-                }
-            }
-            System.out.println("Produtos salvos em " + nomeArquivo);
-        } catch (IOException e) {
-            System.out.println("Erro ao salvar produtos: " + e.getMessage());
+            System.out.println("Erro ao salvar pedidos no arquivo " + nomeArquivo);
         }
     }
 
     public static void main(String[] args) {
-        teclado = new Scanner(System.in, Charset.forName("ISO-8859-2"));
+
+        teclado = new Scanner(System.in, Charset.forName("UTF-8"));
+        nomeArquivoDados = "dadosProdutos.csv";
+        String nomeArquivoPedidos = "dadosPedidos.csv";
         produtosCadastrados = lerProdutos(nomeArquivoDados);
         pedidosCadastrados = new Pedido[MAX_PEDIDOS];
-        quantPedidos = 0;
+        Pedido pedido = null;
 
-        int opcao;
+        int opcao = -1;
+
         do {
             opcao = menu();
             switch (opcao) {
                 case 1 -> listarTodosOsProdutos();
                 case 2 -> localizarProdutos();
                 case 3 -> cadastrarProduto();
-                case 4 -> iniciarPedido();
-                case 5 -> finalizarPedido(iniciarPedido());
+                case 4 -> pedido = iniciarPedido();
+                case 5 -> {
+                    finalizarPedido(pedido);
+                    salvarPedidos(nomeArquivoPedidos);
+                }
             }
             pausa();
         } while (opcao != 0);
