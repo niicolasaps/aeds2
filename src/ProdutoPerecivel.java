@@ -5,12 +5,15 @@ import java.time.temporal.ChronoUnit;
 
 
 public class ProdutoPerecivel extends Produto{
-    
+
     private static final double DESCONTO = 0.25;
     
+
     private static final int PRAZO_DESCONTO = 7;
     
+ 
     private LocalDate dataDeValidade;
+
 
     public ProdutoPerecivel(String descricao, double precoCusto, double margemLucro, LocalDate validade){
         super(descricao, precoCusto, margemLucro);
@@ -38,6 +41,7 @@ public class ProdutoPerecivel extends Produto{
         dados += " - Válido até "+formato.format(dataDeValidade);
         return dados;
     }
+
 
     @Override
     public String gerarDadosTexto() {

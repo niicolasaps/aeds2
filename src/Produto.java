@@ -1,65 +1,88 @@
 import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 
-public abstract class Produto {
+public abstract class Produto implements Comparable<Produto> {
     private static final double MARGEM_PADRAO = 0.2;
+    private static int ultimoID = 10_000;
+
+    protected int idProduto;
     protected String descricao;
     protected double precoCusto;
     protected double margemLucro;
-
-    private void init(String desc, double precoCusto, double margemLucro) {
-
-        if (desc.length() < 3 || precoCusto <= 0 || margemLucro <= 0)
+    
+    private void init(String desc, double precoCusto, double margemLucro){
+        if(desc.length()<3 || precoCusto<=0 || margemLucro<=0)
             throw new IllegalArgumentException("Valores inválidos para o produto");
         descricao = desc;
         this.precoCusto = precoCusto;
         this.margemLucro = margemLucro;
+        idProduto = ultimoID++;
     }
 
-    protected Produto(String desc, double precoCusto, double margemLucro) {
+    protected Produto(String desc, double precoCusto, double margemLucro){
         init(desc, precoCusto, margemLucro);
     }
 
-    protected Produto(String desc, double precoCusto) {
+    protected Produto(String desc, double precoCusto){
         init(desc, precoCusto, MARGEM_PADRAO);
     }
 
-    public String getDescricao() {
-        return descricao;
-    }
-    
-
     public abstract double valorDeVenda();
 
+    public int hashCode(){
+        return idProduto;
+    }
+
+    public String getDescricao(){
+        return descricao;
+    }
+
     @Override
-    public String toString() {
+    public String toString(){
         NumberFormat moeda = NumberFormat.getCurrencyInstance();
-
-        return String.format("%s: %s", descricao, moeda.format(valorDeVenda()));
+        return String.format("%04d - %s: %s", idProduto, descricao, moeda.format(valorDeVenda()));
     }
 
     @Override
-    public boolean equals(Object obj) {
-        Produto outro = (Produto) obj;
-        return this.descricao.toLowerCase().equals(outro.descricao.toLowerCase());
+    public int compareTo(Produto outro) {
+        int comparacaoPreco = Double.compare(this.valorDeVenda(), outro.valorDeVenda());
+        if (comparacaoPreco != 0) {
+            return comparacaoPreco;
+        }
+        return this.descricao.compareToIgnoreCase(outro.descricao);
     }
 
-    static Produto criarDoTexto(String linha) {
+    @Override
+    public boolean equals(Object obj){
+        try{
+            Produto outro = (Produto)obj;
+            return this.hashCode() == outro.hashCode();
+        } catch (ClassCastException ex){
+            return false;
+        }
+    }
 
+    static Produto criarDoTexto(String linha){
         Produto novoProduto = null;
         String[] detalhes = linha.split(";");
         String descr = detalhes[1];
         double precoCusto = Double.parseDouble(detalhes[2].replace(",", "."));
         double margem = Double.parseDouble(detalhes[3].replace(",", "."));
-        if (detalhes[0].equals("1")) {
+        if(detalhes[0].equals("1")){
             novoProduto = new ProdutoNaoPerecivel(descr, precoCusto, margem);
         } else {
-            LocalDate dataValidade = LocalDate.parse(detalhes[4], DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+            LocalDate dataValidade = 
+                LocalDate.parse(detalhes[4], DateTimeFormatter.ofPattern("dd/MM/yyyy"));
             novoProduto = new ProdutoPerecivel(descr, precoCusto, margem, dataValidade);
         }
         return novoProduto;
     }
 
     public abstract String gerarDadosTexto();
+
+    public static final Comparator<Produto> POR_PRECO_E_DESCRICAO = Comparator
+            .comparing(Produto::valorDeVenda)
+            .thenComparing(Produto::getDescricao, String.CASE_INSENSITIVE_ORDER);
 }
