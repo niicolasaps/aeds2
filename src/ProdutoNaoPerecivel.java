@@ -17,9 +17,10 @@ public class ProdutoNaoPerecivel extends Produto {
 
     @Override
     public String gerarDadosTexto() {
-
-        return String.format("1;%s;%.2f;%.2f", 
-                                descricao, precoCusto, margemLucro);
-      
-    }        
+    	
+		String precoCustoFormatado = String.format("%.2f", precoCusto).replaceAll(",", ".");
+		String margemLucroFormatada = String.format("%.2f", margemLucro).replaceAll(",", ".");
+		
+		return String.format("1;%s;%s;%s", descricao, precoCustoFormatado, margemLucroFormatada);
+    }      
 }
