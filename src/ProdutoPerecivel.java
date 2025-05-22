@@ -20,6 +20,16 @@ public class ProdutoPerecivel extends Produto{
         dataDeValidade = validade;
     }
 
+    public ProdutoPerecivel(String desc, double precoCusto, LocalDate validade) {
+		
+		super(desc, precoCusto);
+		
+		if (validade.isBefore(LocalDate.now())) {
+			throw new IllegalArgumentException("Data de validade do produto é anterior ao dia de hoje!");
+		}
+		dataDeValidade = validade;
+	}
+
 
     @Override
     public double valorDeVenda() {
