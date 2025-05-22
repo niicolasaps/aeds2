@@ -6,52 +6,45 @@ import java.lang.reflect.InvocationTargetException;
 
 public class App {
 
-	
     static String nomeArquivoDados;
-    
-  
+
     static Scanner teclado;
 
-    
     static Produto[] produtosCadastrados;
 
-    
     static int quantosProdutos = 0;
 
     static Pilha<Pedido> pilhaPedidos = new Pilha<>();
-    
+
     static void limparTela() {
         System.out.print("\033[H\033[2J");
         System.out.flush();
     }
 
-    
     static void pausa() {
         System.out.println("Digite enter para continuar...");
         teclado.nextLine();
     }
 
-    
     static void cabecalho() {
         System.out.println("AEDs II COMÉRCIO DE COISINHAS");
         System.out.println("=============================");
     }
-    
+
     static <T extends Number> T lerOpcao(String mensagem, Class<T> classe) {
-        
-    	T valor;
-        
-    	System.out.println(mensagem);
-    	try {
+
+        T valor;
+
+        System.out.println(mensagem);
+        try {
             valor = classe.getConstructor(String.class).newInstance(teclado.nextLine());
-        } catch (InstantiationException | IllegalAccessException | IllegalArgumentException 
-        		| InvocationTargetException | NoSuchMethodException | SecurityException e) {
+        } catch (InstantiationException | IllegalAccessException | IllegalArgumentException
+                | InvocationTargetException | NoSuchMethodException | SecurityException e) {
             return null;
         }
         return valor;
     }
-    
-    
+
     static int menu() {
         cabecalho();
         System.out.println("1 - Listar todos os produtos");
@@ -64,101 +57,184 @@ public class App {
         System.out.print("Digite sua opção: ");
         return Integer.parseInt(teclado.nextLine());
     }
-    
-   
+
     static Produto[] lerProdutos(String nomeArquivoDados) {
-    	
-    	Scanner arquivo = null;
-    	int numProdutos;
-    	String linha;
-    	Produto produto;
-    	Produto[] produtosCadastrados;
-    	
-    	try {
-    		arquivo = new Scanner(new File(nomeArquivoDados), Charset.forName("UTF-8"));
-    		
-    		numProdutos = Integer.parseInt(arquivo.nextLine());
-    		produtosCadastrados = new Produto[numProdutos];
-    		
-    		for (int i = 0; i < numProdutos; i++) {
-    			linha = arquivo.nextLine();
-    			produto = Produto.criarDoTexto(linha);
-    			produtosCadastrados[i] = produto;
-    		}
-    		quantosProdutos = numProdutos;
-    		
-    	} catch (IOException excecaoArquivo) {
-    		produtosCadastrados = null;
-    	} finally {
-    		arquivo.close();
-    	}
-    	
-    	return produtosCadastrados;
+
+        Scanner arquivo = null;
+        int numProdutos;
+        String linha;
+        Produto produto;
+        Produto[] produtosCadastrados;
+
+        try {
+            arquivo = new Scanner(new File(nomeArquivoDados), Charset.forName("UTF-8"));
+
+            numProdutos = Integer.parseInt(arquivo.nextLine());
+            produtosCadastrados = new Produto[numProdutos];
+
+            for (int i = 0; i < numProdutos; i++) {
+                linha = arquivo.nextLine();
+                produto = Produto.criarDoTexto(linha);
+                produtosCadastrados[i] = produto;
+            }
+            quantosProdutos = numProdutos;
+
+        } catch (IOException excecaoArquivo) {
+            produtosCadastrados = null;
+        } finally {
+            arquivo.close();
+        }
+
+        return produtosCadastrados;
     }
-    
-    
+
     static Produto localizarProduto() {
-        
-    	Produto produto = null;
-    	Boolean localizado = false;
-    	
-    	cabecalho();
-    	System.out.println("Localizando um produto...");
+
+        Produto produto = null;
+        Boolean localizado = false;
+
+        cabecalho();
+        System.out.println("Localizando um produto...");
         int idProduto = lerOpcao("Digite o identificador do produto desejado: ", Integer.class);
         for (int i = 0; (i < quantosProdutos && !localizado); i++) {
-        	if (produtosCadastrados[i].hashCode() == idProduto) {
-        		produto = produtosCadastrados[i];
-        		localizado = true;
-        	}
+            if (produtosCadastrados[i].hashCode() == idProduto) {
+                produto = produtosCadastrados[i];
+                localizado = true;
+            }
         }
-        
-        return produto;   
+
+        return produto;
     }
-    
-    
+
     static Produto localizarProdutoDescricao() {
-        
-    	Produto produtoProcurado, produto = null;
-    	Boolean localizado = false;
-    	String descricao;
-    	int comparacao;
-    	
-    	cabecalho();
-    	System.out.println("Localizando um produto...");
-    	System.out.println("Digite o nome ou a descrição do produto desejado:");
+
+        Produto produtoProcurado, produto = null;
+        Boolean localizado = false;
+        String descricao;
+        int comparacao;
+
+        cabecalho();
+        System.out.println("Localizando um produto...");
+        System.out.println("Digite o nome ou a descrição do produto desejado:");
         descricao = teclado.nextLine();
         produtoProcurado = new ProdutoNaoPerecivel(descricao, 0.1);
         for (int i = 0; (i < quantosProdutos && !localizado); i++) {
-        	
-        	comparacao = produtosCadastrados[i].compareTo(produtoProcurado);
-    		if (comparacao == 0) {
-        		produto = produtosCadastrados[i];
-        		localizado = true;
-    		}
+
+            comparacao = produtosCadastrados[i].compareTo(produtoProcurado);
+            if (comparacao == 0) {
+                produto = produtosCadastrados[i];
+                localizado = true;
+            }
         }
-        
+
         return produto;
     }
-    
+
     private static void mostrarProduto(Produto produto) {
-    	
+
         cabecalho();
         String mensagem = "Dados inválidos para o produto!";
-        
-        if (produto != null){
+
+        if (produto != null) {
             mensagem = String.format("Dados do produto:\n%s", produto);
         }
-        
+
         System.out.println(mensagem);
     }
-    
-    
+
     static void listarTodosOsProdutos() {
-    	
+
         cabecalho();
         System.out.println("\nPRODUTOS CADASTRADOS:");
         for (int i = 0; i < quantosProdutos; i++) {
-        	System.out.println(String.format("%02d - %s", (i + 1), produtosCadastrados[i].toString()));
+            System.out.println(String.format("%02d - %s", (i + 1), produtosCadastrados[i].toString()));
         }
+    }
+
+    public static Pedido iniciarPedido() {
+
+        Pedido pedido = new Pedido();
+        Produto produto;
+        int numProdutos;
+
+        listarTodosOsProdutos();
+        System.out.println("Incluindo produtos no pedido...");
+        numProdutos = lerOpcao("Quantos produtos serão incluídos no pedido?", Integer.class);
+        for (int i = 0; i < numProdutos; i++) {
+            produto = localizarProdutoDescricao();
+            if (produto == null) {
+                System.out.println("Produto não encontrado");
+                i--;
+            } else {
+                pedido.incluirProduto(produto);
+            }
+        }
+
+        return pedido;
+    }
+
+    public static void finalizarPedido(Pedido novoPedido) {
+        if (novoPedido != null) {
+            pilhaPedidos.empilhar(novoPedido);
+        } else {
+            System.out.println("Não foi possível finalizar: pedido nulo.");
+        }
+    }
+
+    public static void listarProdutosPedidosRecentes() {
+        int quantidade = lerOpcao("Quantos pedidos mais recentes devem ser considerados?", Integer.class);
+        Pilha<Pedido> pedidosRecuperados = pilhaPedidos.subPilha(quantidade);
+        Produto[] produtosUnicos = new Produto[quantosProdutos];
+        int totalProdutos = 0;
+
+        while (!pedidosRecuperados.vazia()) {
+            Pedido pedidoAtual = pedidosRecuperados.desempilhar();
+            Produto[] itens = pedidoAtual.getProdutos();
+
+            for (Produto item : itens) {
+                if (item == null)
+                    break;
+
+                boolean jaExiste = false;
+                for (int j = 0; j < totalProdutos; j++) {
+                    if (item.equals(produtosUnicos[j])) {
+                        jaExiste = true;
+                        break;
+                    }
+                }
+
+                if (!jaExiste) {
+                    produtosUnicos[totalProdutos++] = item;
+                }
+            }
+        }
+
+        for (int i = 0; i < totalProdutos; i++) {
+            System.out.println(produtosUnicos[i]);
+        }
+    }
+
+    public static void main(String[] args) {
+        teclado = new Scanner(System.in, Charset.forName("UTF-8"));
+        nomeArquivoDados = "produtos.txt";
+        produtosCadastrados = lerProdutos(nomeArquivoDados);
+        Pedido pedido = null;
+
+        int opcao = -1;
+
+        do {
+            opcao = menu();
+            switch (opcao) {
+                case 1 -> listarTodosOsProdutos();
+                case 2 -> mostrarProduto(localizarProduto());
+                case 3 -> mostrarProduto(localizarProdutoDescricao());
+                case 4 -> pedido = iniciarPedido();
+                case 5 -> finalizarPedido(pedido);
+                case 6 -> listarProdutosPedidosRecentes();
+            }
+            pausa();
+        } while (opcao != 0);
+
+        teclado.close();
     }
 }
