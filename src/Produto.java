@@ -40,18 +40,15 @@ public abstract class Produto implements Comparable<Produto> {
     }
 
     @Override
-    public String toString(){
-        NumberFormat moeda = NumberFormat.getCurrencyInstance();
-        return String.format("%04d - %s: %s", idProduto, descricao, moeda.format(valorDeVenda()));
-    }
+	public String toString() {
+    	
+    	NumberFormat moeda = NumberFormat.getCurrencyInstance();
+    	
+		return String.format("IDENTIFICADOR: " + idProduto + " NOME: " + descricao + ": " + moeda.format(valorDeVenda()));
+	}
 
-    @Override
-    public int compareTo(Produto outro) {
-        int comparacaoPreco = Double.compare(this.valorDeVenda(), outro.valorDeVenda());
-        if (comparacaoPreco != 0) {
-            return comparacaoPreco;
-        }
-        return this.descricao.compareToIgnoreCase(outro.descricao);
+    public int compareTo(Produto outro){
+    	return this.descricao.compareTo(outro.descricao);
     }
 
     @Override
@@ -64,25 +61,32 @@ public abstract class Produto implements Comparable<Produto> {
         }
     }
 
-    static Produto criarDoTexto(String linha){
-        Produto novoProduto = null;
-        String[] detalhes = linha.split(";");
-        String descr = detalhes[1];
-        double precoCusto = Double.parseDouble(detalhes[2].replace(",", "."));
-        double margem = Double.parseDouble(detalhes[3].replace(",", "."));
-        if(detalhes[0].equals("1")){
-            novoProduto = new ProdutoNaoPerecivel(descr, precoCusto, margem);
-        } else {
-            LocalDate dataValidade = 
-                LocalDate.parse(detalhes[4], DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-            novoProduto = new ProdutoPerecivel(descr, precoCusto, margem, dataValidade);
-        }
-        return novoProduto;
+    static Produto criarDoTexto(String linha) {
+     
+    	String[] dadosLinha;
+    	int tipo;
+    	String descricao;
+    	double precoCusto, margemLucro;
+    	LocalDate dataDeValidade;
+    	Produto produto;
+    	
+    	dadosLinha = linha.split(";");
+    	tipo = Integer.parseInt(dadosLinha[0]);
+    	descricao = dadosLinha[1];
+    	precoCusto = Double.parseDouble(dadosLinha[2].replace(",", "."));
+        margemLucro = Double.parseDouble(dadosLinha[3].replace(",", "."));
+        if (tipo == 2) {
+    		DateTimeFormatter formatoData = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    		dataDeValidade = LocalDate.parse(dadosLinha[4], formatoData);
+    		produto = new ProdutoPerecivel(descricao, precoCusto, margemLucro, dataDeValidade);
+    	} else {
+    		produto = new ProdutoNaoPerecivel(descricao, precoCusto, margemLucro);
+    	}
+    	
+    	return produto;
     }
 
     public abstract String gerarDadosTexto();
 
-    public static final Comparator<Produto> POR_PRECO_E_DESCRICAO = Comparator
-            .comparing(Produto::valorDeVenda)
-            .thenComparing(Produto::getDescricao, String.CASE_INSENSITIVE_ORDER);
+
 }
