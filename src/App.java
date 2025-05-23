@@ -15,6 +15,7 @@ public class App {
     static int quantosProdutos = 0;
 
     static Pilha<Pedido> pilhaPedidos = new Pilha<>();
+    static Fila<Pedido> filaPedidos = new Fila<>();
 
     static void limparTela() {
         System.out.print("\033[H\033[2J");
@@ -53,6 +54,10 @@ public class App {
         System.out.println("4 - Iniciar novo pedido");
         System.out.println("5 - Fechar pedido");
         System.out.println("6 - Listar produtos dos pedidos mais recentes");
+        System.out.println("7 - Exibir valor médio dos N primeiros pedidos");
+        System.out.println("8 - Exibir primeiros pedidos com valor acima de um valor");
+        System.out.println("9 - Exibir primeiros pedidos contendo um produto específico");
+
         System.out.println("0 - Sair");
         System.out.print("Digite sua opção: ");
         return Integer.parseInt(teclado.nextLine());
@@ -176,6 +181,8 @@ public class App {
     public static void finalizarPedido(Pedido novoPedido) {
         if (novoPedido != null) {
             pilhaPedidos.empilhar(novoPedido);
+            filaPedidos.enfileirar(novoPedido);
+
         } else {
             System.out.println("Não foi possível finalizar: pedido nulo.");
         }
@@ -214,11 +221,101 @@ public class App {
         }
     }
 
+    public static void calcularValorMedio() {
+        int n = lerOpcao("Quantos primeiros pedidos considerar?", Integer.class);
+        double soma = 0;
+        int contador = 0;
+
+        Fila<Pedido> auxiliar = new Fila<>();
+
+        while (!filaPedidos.vazia() && contador < n) {
+            Pedido p = filaPedidos.desenfileirar();
+            soma += p.valorFinal();
+            contador++;
+            auxiliar.enfileirar(p);
+        }
+
+        
+        while (!auxiliar.vazia()) {
+            filaPedidos.enfileirar(auxiliar.desenfileirar());
+        }
+
+        double media = soma / contador;
+        System.out.printf("Valor médio dos %d primeiros pedidos: R$ %.2f%n", contador, media);
+        
+    }
+
+    public static void filtrarPorValorTotal() {
+        double valor = lerOpcao("Informe o valor limite:", Double.class);
+        int qtd = lerOpcao("Quantos primeiros pedidos considerar?", Integer.class);
+
+        Fila<Pedido> acima = new Fila<>();
+        Fila<Pedido> auxiliar = new Fila<>();
+        int contador = 0;
+
+        while (!filaPedidos.vazia() && contador < qtd) {
+            Pedido p = filaPedidos.desenfileirar();
+            if (p.valorFinal() > valor) {
+                acima.enfileirar(p);
+            }
+            auxiliar.enfileirar(p);
+            contador++;
+        }
+
+        
+        while (!auxiliar.vazia()) {
+            filaPedidos.enfileirar(auxiliar.desenfileirar());
+        }
+
+        System.out.println("Pedidos com valor acima de R$ " + String.format("%.2f", valor) + ":");
+        System.out.println(acima);
+
+    }
+
+    public static void filtrarPorProduto() {
+        System.out.print("Informe o nome do produto: ");
+        String nomeProd = teclado.nextLine();
+        int qntd = lerOpcao("Quantos primeiros pedidos considerar?", Integer.class);
+
+        Fila<Pedido> contendo = new Fila<>();
+        Fila<Pedido> auxiliar = new Fila<>();
+        int contador = 0;
+
+        while (!filaPedidos.vazia() && contador < qntd) {
+            Pedido p = filaPedidos.desenfileirar();
+
+            boolean contemProduto = false;
+            for (Produto prod : p.getProdutos()) {
+                if (prod != null && prod.getDescricao().equalsIgnoreCase(nomeProd)) {
+                    contemProduto = true;
+                    break;
+                }
+            }
+
+            if (contemProduto) {
+                contendo.enfileirar(p);
+            }
+
+            auxiliar.enfileirar(p);
+            contador++;
+        }
+
+        
+        while (!auxiliar.vazia()) {
+            filaPedidos.enfileirar(auxiliar.desenfileirar());
+        }
+
+        System.out.println("Pedidos contendo o produto \"" + nomeProd + "\":");
+        System.out.println(contendo);
+        
+    }
+
     public static void main(String[] args) {
         teclado = new Scanner(System.in, Charset.forName("UTF-8"));
         nomeArquivoDados = "produtos.txt";
         produtosCadastrados = lerProdutos(nomeArquivoDados);
         Pedido pedido = null;
+
 
         int opcao = -1;
 
@@ -231,6 +328,10 @@ public class App {
                 case 4 -> pedido = iniciarPedido();
                 case 5 -> finalizarPedido(pedido);
                 case 6 -> listarProdutosPedidosRecentes();
+                case 7 -> calcularValorMedio();
+                case 8 -> filtrarPorValorTotal();
+                case 9 -> filtrarPorProduto();
+
             }
             pausa();
         } while (opcao != 0);
