@@ -1,7 +1,7 @@
 import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.Comparator;
+
 
 public abstract class Produto implements Comparable<Produto> {
     private static final double MARGEM_PADRAO = 0.2;
