@@ -1,11 +1,8 @@
-import java.util.Comparator;
-
 public class BuscaSequencial<T> implements IBuscador<T> {
     private long comparacoes;
     private long inicio;
     private long fim;
     private T[] dados;
-    private Comparator<T> comparador;
 
     public BuscaSequencial(T[] dados){
         this.dados = dados;
