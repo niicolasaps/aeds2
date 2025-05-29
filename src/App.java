@@ -1,4 +1,6 @@
 import java.nio.charset.Charset;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.Scanner;
 import java.io.File;
 import java.io.IOException;
@@ -13,6 +15,7 @@ public class App {
     static Produto[] produtosCadastrados;
 
     static int quantosProdutos = 0;
+    static IOrdenador<Produto> ordenador;
 
     static Pilha<Pedido> pilhaPedidos = new Pilha<>();
     static Fila<Pedido> filaPedidos = new Fila<>();
@@ -57,6 +60,10 @@ public class App {
         System.out.println("7 - Exibir valor médio dos N primeiros pedidos");
         System.out.println("8 - Exibir primeiros pedidos com valor acima de um valor");
         System.out.println("9 - Exibir primeiros pedidos contendo um produto específico");
+        System.out.println("10 - Ordenar produtos carregados");
+        System.out.println("11 - Embaralhar produtos carregados");
+         System.out.println("12 - Busca sequencial por produtos");
+        System.out.println("13 - Busca binária por produtos");
 
         System.out.println("0 - Sair");
         System.out.print("Digite sua opção: ");
@@ -310,6 +317,59 @@ public class App {
         
     }
 
+    static void ordenarProdutos(){
+        cabecalho();
+        
+        Mergesort<Produto> mergesort = new Mergesort<>();
+        produtosCadastrados = mergesort.ordenar(produtosCadastrados, Produto::compareTo);
+
+        ordenador = null;
+    }
+
+    static void embaralharProdutos(){
+        Collections.shuffle(Arrays.asList(produtosCadastrados));
+    }
+
+    static void fazerBuscaSequencial(){
+        IBuscador<Produto> buscador = new BuscaSequencial<>(produtosCadastrados);
+        Produto prod = localizarProduto(buscador);
+        resultadoBusca(prod, buscador);
+    }
+
+    static void fazerBuscaBinaria(){
+        IBuscador<Produto> buscador = new BuscaBinaria<>(produtosCadastrados, Produto::compareTo);
+        Produto prod = localizarProduto(buscador);
+        resultadoBusca(prod, buscador);
+    }
+
+    static Produto localizarProduto(IBuscador<Produto> buscador) {
+        cabecalho();
+        System.out.println("Localizando um produto");
+        System.out.print("Digite a descrição do produto: ");
+        String desc = teclado.nextLine();
+        Produto busca = new ProdutoNaoPerecivel(desc, 0.1);
+
+        Produto encontrado = buscador.buscar(busca);
+        
+        return encontrado;
+    }
+
+    private static void resultadoBusca(Produto produto, IBuscador<Produto> buscador) {
+        cabecalho();
+        StringBuilder  mensagem = new StringBuilder("Produto não encontrado.\n");
+        
+        if(produto!=null){
+            mensagem = new StringBuilder(String.format("%s\n", produto));            
+        }
+
+        mensagem.append(String.format("\nTotal de comparações: %d\n", buscador.getComparacoes()));
+        mensagem.append(String.format("Tempo gasto: %,.0f nanossegundos\n", buscador.getTempo()));
+        
+        
+        
+        System.out.println(mensagem.toString());
+    }
+
     public static void main(String[] args) {
         teclado = new Scanner(System.in, Charset.forName("UTF-8"));
         nomeArquivoDados = "produtos.txt";
@@ -331,7 +391,10 @@ public class App {
                 case 7 -> calcularValorMedio();
                 case 8 -> filtrarPorValorTotal();
                 case 9 -> filtrarPorProduto();
-
+                case 10 -> ordenarProdutos();
+                case 11 -> embaralharProdutos();
+                case 12 -> fazerBuscaSequencial();
+                case 13 -> fazerBuscaBinaria();
             }
             pausa();
         } while (opcao != 0);
